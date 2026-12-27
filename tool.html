@@ -4483,6 +4483,34 @@ document.addEventListener('paste', function(e) {
   }
 });
 
+// 파일은 화면 아무 데나 놓아도 지금 열린 탭으로 들어갑니다.
+{
+  const veil = document.createElement('div');
+  veil.textContent = '여기에 놓으세요';
+  veil.style.cssText = 'position:fixed;inset:10px;z-index:99999;display:none;place-items:center;border:4px dashed #ffd54a;border-radius:20px;background:#15103fd9;color:#fff;font-size:30px;font-weight:700;pointer-events:none';
+  document.body.appendChild(veil);
+  let own = false, timer = 0;
+  const show = on => { clearTimeout(timer); veil.style.display = on ? 'grid' : 'none'; if (on) timer = setTimeout(() => show(false), 700); };
+  const isFile = e => !own && [...(e.dataTransfer?.types || [])].includes('Files');
+  addEventListener('dragstart', () => own = true, true);
+  ['dragend', 'pointermove', 'pointerdown'].forEach(t => addEventListener(t, () => own = false, true));
+  addEventListener('dragover', e => { if (!isFile(e)) return; e.preventDefault(); if (tabOpen() !== 'csv') show(true); }, true);
+  addEventListener('drop', e => {
+    if (!isFile(e)) return;
+    e.preventDefault(); show(false);
+    if (e.target.closest?.('.dropzone')) return; // 점선 칸은 원래대로 처리
+    const files = e.dataTransfer.files, tab = tabOpen();
+    if (!files.length) return;
+    if (tab === 'croponly') addCropOnlyFiles(files);
+    else if (tab === 'crop') addFiles(files);
+    else if (tab === 'ai') addAiFiles(files);
+    else if (tab === 'ratio') addRatioFiles(files);
+    else if (tab === 'shot') addShotFiles(files);
+    else showToast('엑셀과 CSV는 해당 점선 칸 위에 놓아주세요.');
+  });
+  function tabOpen() { return document.querySelector('.tab-pane.active')?.id.replace('pane-', ''); }
+}
+
 // 주소 뒤의 이름(#ai 등)으로 바로 그 탭을 엽니다.
 const openHashTab=()=>{const t=location.hash.slice(1);if(['croponly','ai','crop','csv','shot','ratio'].includes(t))switchTab(t)};openHashTab();addEventListener('hashchange',openHashTab);
 </script>
